@@ -13,10 +13,23 @@ function freshState() {
   return {
     step: 0, inventory: [], warm: 0, code: "", codeOpen: false,
     won: false, lost: false, timeLeft: 600, t: 0,
+    fx: [], floaters: [], shake: 0, squash: 0, hover: null, keyFlash: null,
     message: "Click the glowing clue!",
   };
 }
 let st = freshState();
+
+// Juice: deterministic-ish spark bursts + floating score text, so a
+// solved clue visibly pops and the warm twist reads in a still frame.
+function burst(x, y, color, n) {
+  for (let i = 0; i < (n || 14); i++) {
+    const a = (i / (n || 14)) * Math.PI * 2 + (i % 3) * 0.35;
+    const sp = 55 + (i % 5) * 26;
+    const spread = 12 + (i % 5) * 15;
+    st.fx.push({ x: x + Math.cos(a) * spread, y: y + Math.sin(a) * spread, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 42, life: 0.85, max: 0.85, color, r: 4.2 + (i % 3) * 2.2 });
+  }
+}
+function floater(x, y, s, color) { st.floaters.push({ x, y, s, life: 1.35, color: color || "#ffb02e" }); }
 
 // Screenshot presets: real game states, reached the same way a player
 // reaches them, so every shot is an honest render of play.
@@ -28,7 +41,8 @@ function preset(name) {
     }
     st.step = n;
   };
-  if (name === "cover") { solve(6); st.code = "73"; st.message = "Two digits found. Keep warming!"; st.timeLeft = 412; }
+  if (name === "cover") { solve(6); st.code = "73"; st.message = "Two digits found. Keep warming!"; st.timeLeft = 412; burst(262, 330, "#7ee2ff", 9); burst(448, 286, "#ffb02e", 7); st.floaters.push({ x: 742, y: 268, s: "+2 WARM", life: 1.4, color: "#ffb02e" }); }
+  if (name === "win") { burst(448, 262, "#f6c945", 12); burst(1171, 320, "#7ed491", 12); }
   if (name === "keypad") { solve(9); st.code = "739"; st.message = "Meter full! Last digit..."; st.timeLeft = 268; }
   if (name === "win") { solve(9); st.code = KEYPAD_CODE; st.codeOpen = true; st.won = true; st.message = "Out before dinner!"; st.timeLeft = 231; }
   if (name === "start") { st.message = "Dinner at 19:00. Escape!"; }
@@ -43,12 +57,16 @@ function clickHotspot(id) {
   if (idx < st.step) { shortMsg("Already solved: " + PUZZLES[idx].item); sfx.click(); return; }
   if (idx > st.step) {
     shortMsg("Not yet — " + PUZZLES[st.step].clue.split(".")[0].slice(0, 30));
-    sfx.wrong(); return;
+    st.shake = 0.32; sfx.wrong(); return;
   }
   const p = PUZZLES[idx];
   st.inventory.push(p.id);
   st.warm += p.warm;
   st.step += 1;
+  const h = HOTSPOTS[id];
+  burst(h.x, h.y, p.warm >= 2 ? "#ff7a1a" : "#ffd97a", p.warm >= 2 ? 22 : 15);
+  floater(h.x, h.y - h.r - 16, "+" + p.warm + " WARM");
+  st.squash = 0.45;
   shortMsg(p.done.split(".")[0]);
   sfx.pickup(); setTimeout(() => sfx.warm(), 160);
   if (st.step === 4 || st.step === 8) setTimeout(() => sfx.unlock(), 320);
@@ -57,11 +75,14 @@ function clickHotspot(id) {
 
 function pressKey(k) {
   if (st.won || st.lost || st.codeOpen) return;
+  st.keyFlash = { k, until: st.t + 0.22 };
   if (k === "C") { st.code = ""; sfx.click(); return; }
   if (k === "OK") {
-    if (st.code !== KEYPAD_CODE) { shortMsg("Wrong code. Read the clues!"); sfx.wrong(); st.code = ""; return; }
-    if (st.warm < 12) { shortMsg("Code right, door still COLD!"); sfx.wrong(); return; }
+    if (st.code !== KEYPAD_CODE) { shortMsg("Wrong code. Read the clues!"); st.shake = 0.4; sfx.wrong(); st.code = ""; return; }
+    if (st.warm < 12) { shortMsg("Code right, door still COLD!"); st.shake = 0.4; sfx.wrong(); return; }
     st.codeOpen = true; st.won = true;
+    burst(448, 300, "#f6c945", 30); burst(1171, 320, "#7ed491", 26); burst(979, 300, "#7ee2ff", 20);
+    floater(640, 180, "FREE BEFORE DINNER!", "#7ed491");
     shortMsg("Out before dinner! You win!");
     sfx.unlock(); setTimeout(() => sfx.win(), 250);
     return;
@@ -92,6 +113,14 @@ canvas.addEventListener("click", (ev) => {
   }
   sfx.click();
 });
+canvas.addEventListener("mousemove", (ev) => {
+  const { x, y } = canvasPos(ev);
+  st.hover = null;
+  for (const [id, h] of Object.entries(HOTSPOTS)) {
+    if (Math.hypot(x - h.x, y - h.y) <= h.r + 8) { st.hover = id; break; }
+  }
+  canvas.style.cursor = st.hover ? "pointer" : "default";
+});
 window.addEventListener("keydown", (ev) => {
   if (/^[0-9]$/.test(ev.key)) pressKey(ev.key);
   else if (ev.key === "Enter") pressKey("OK");
@@ -104,6 +133,14 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   st.t += dt;
+  if (!params.get("shot")) {
+    for (const p of st.fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.life -= dt; }
+    st.fx = st.fx.filter((p) => p.life > 0);
+    for (const f of st.floaters) { f.y -= 34 * dt; f.life -= dt; }
+    st.floaters = st.floaters.filter((f) => f.life > 0);
+    st.shake = Math.max(0, st.shake - dt);
+    st.squash = Math.max(0, st.squash - dt);
+  }
   if (!params.get("shot") && !st.won && !st.lost) {
     st.timeLeft -= dt;
     if (st.timeLeft <= 0) {

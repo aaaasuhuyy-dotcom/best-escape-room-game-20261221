@@ -42,7 +42,7 @@ function bottle(c, x, y, h, body, label) {
   rr(c, x - 8, y - h - 20, 16, 24, 4); c.fillStyle = body; c.fill();
   rr(c, x - 10, y - h - 30, 20, 12, 3); c.fillStyle = "#c0392b"; c.fill();
   rr(c, x - 14, y - h + 26, 28, 34, 4); c.fillStyle = "#fff8e8"; c.fill();
-  txt(c, label, x, y - h + 44, 11, "#5a3a14");
+  txt(c, label, x, y - h + 44, label.length > 5 ? 8.5 : 11, "#5a3a14");
 }
 function can(c, x, y, body, label) {
   rr(c, x - 20, y - 56, 40, 56, 6); c.fillStyle = body; c.fill();
@@ -91,12 +91,13 @@ function padlock(c, x, y, open, label, scale) {
   c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 2; c.stroke();
   c.fillStyle = "#3a2c10"; c.beginPath(); c.arc(0, 4, 8, 0, 7); c.fill();
   c.fillRect(-3.5, 4, 7, 15);
-  txt(c, open ? "OPEN" : label, 0, 52, 14, open ? "#1e7a38" : "#7a5410");
+  txt(c, open ? "OPEN" : label, 0, 52, 14, open ? "#a8f0b8" : "#ffe9a8");
   c.restore();
 }
-function rendangBowl(c, x, y, t, warmFrac, won) {
+function rendangBowl(c, x, y, t, warmFrac, won, squash) {
   const bob = Math.sin(t * 2.2) * 3;
-  c.save(); c.translate(x, y + bob);
+  const sq = squash ? Math.sin(Math.min(1, squash / 0.45) * Math.PI) * 0.09 : 0;
+  c.save(); c.translate(x, y + bob); c.scale(1 + sq, 1 - sq);
   c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(0, 46, 92, 14, 0, 0, 7); c.fill();
   // steam grows with warmth
   c.strokeStyle = "rgba(255,130,30,.6)"; c.lineWidth = 6; c.lineCap = "round";
@@ -144,6 +145,9 @@ function rendangBowl(c, x, y, t, warmFrac, won) {
 
 export function drawScene(c, st) {
   const t = st.t;
+  c.fillStyle = "#1d5a73"; c.fillRect(0, 0, 1280, 720);
+  c.save();
+  if (st.shake > 0) c.translate(Math.sin(t * 70) * st.shake * 14, Math.cos(t * 83) * st.shake * 8);
   // kitchen wall + floor
   const wall = c.createLinearGradient(0, 0, 0, 720);
   wall.addColorStop(0, "#1d5a73"); wall.addColorStop(0.72, "#2b7d94"); wall.addColorStop(0.73, "#8a5a33"); wall.addColorStop(1, "#6e4525");
@@ -192,6 +196,11 @@ export function drawScene(c, st) {
   bottle(c, 540, 252, 96, "#f2c14e", "MUST");
   can(c, 606, 252, "#2e86c9", "TUNA");
   can(c, 656, 252, "#e67e22", "BEANS");
+  // lemons + lime wedge fill the gap before the chilis
+  for (const [lx, ly] of [[692, 232], [716, 238]]) {
+    c.beginPath(); c.ellipse(lx, ly, 17, 13, -0.4, 0, 7); c.fillStyle = "#ffe45e"; c.fill();
+    c.strokeStyle = "#d9b81c"; c.lineWidth = 2; c.stroke();
+  }
   veg(c, 120, 252, "tomato");
   if (!has("jam")) jar(c, HOTSPOTS.jam.x, 252, 66, 96, "#c2185b", "#7b1fa2", "JAM");
   else plaque(c, "carved: 9", HOTSPOTS.jam.x, 214, 110, "#7b1fa2", "#fff", 17);
@@ -246,13 +255,18 @@ export function drawScene(c, st) {
   c.restore();
   plaque(c, has("thermo") ? "climbed: 3 marks" : "THERMOMETER", HOTSPOTS.thermo.x, 300, has("thermo") ? 168 : 152, "#c22e20", "#fff", 14);
 
-  rendangBowl(c, 448, 344, t, wf, st.won);
+  rendangBowl(c, 448, 344, t, wf, st.won, st.squash);
 
   // --- shelf 3
   jar(c, 262, 576, 54, 82, "#a8d8ea", "#2e86c9", "JELLY");
   bottle(c, 330, 576, 98, "#27ae60", "SODA");
   veg(c, 596, 576, "tomato"); veg(c, 648, 576, "broccoli");
-  can(c, 806, 576, "#8e44ad", "PLUM");
+  // cabbage + garlic braid densify the cold vault's empty corners
+  c.beginPath(); c.arc(84, 544, 30, 0, 7); c.fillStyle = "#a8d97a"; c.fill();
+  c.strokeStyle = "#6aa84f"; c.lineWidth = 3;
+  for (const r of [20, 11]) { c.beginPath(); c.arc(84, 544, r, 0.4, 5.6); c.stroke(); }
+  txt(c, "CABBAGE", 84, 586, 11, "#2e7d32");
+  can(c, 810, 576, "#8e44ad", "PLUM");
   // ice cube with key
   c.save(); c.translate(HOTSPOTS.ice.x, 522);
   if (!has("ice")) {
@@ -288,20 +302,52 @@ export function drawScene(c, st) {
     c.beginPath(); c.arc(hx, hy, hr, 0, 7); c.fill();
   }
   c.restore();
-  plaque(c, has("cheese") ? "holes counted: 4" : "CHEESE — count me", HOTSPOTS.cheese.x, 458, has("cheese") ? 176 : 164, "#b8860b", "#fff", 14);
-  sticky(c, 812, 470, "dinner is watching", -0.08, "#c8f2c8");
+  plaque(c, has("cheese") ? "holes counted: 4" : "CHEESE — count me", 688, 458, has("cheese") ? 176 : 164, "#b8860b", "#fff", 14);
+  sticky(c, 806, 462, "dinner is watching", -0.08, "#c8f2c8");
 
-  // pulse ring on the current target
+  // pulse ring + bouncing NEXT CLUE tag on the current target, so the
+  // click-chain gameplay reads instantly in a still screenshot
   if (stepId && !st.won) {
     const h = HOTSPOTS[stepId];
     const pr = h.r + 6 + Math.sin(t * 4) * 5;
     c.strokeStyle = "rgba(255,176,46,.95)"; c.lineWidth = 5;
     c.setLineDash([12, 9]); c.beginPath(); c.arc(h.x, h.y, pr, t * 1.4, t * 1.4 + 7); c.stroke();
     c.setLineDash([]);
+    const bounce = Math.abs(Math.sin(t * 3.2)) * 7;
+    const tagY = Math.max(104, h.y - h.r - 46 - bounce);
+    const tagX = Math.max(140, Math.min(742, h.x + 112));
+    plaque(c, "▼ NEXT CLUE", tagX, tagY, 128, "#e33f2e", "#fff", 15);
+  }
+  if (st.hover && st.hover !== stepId && !st.won) {
+    const h = HOTSPOTS[st.hover];
+    c.strokeStyle = "rgba(126,226,255,.9)"; c.lineWidth = 3;
+    c.beginPath(); c.arc(h.x, h.y, h.r + 3, 0, 7); c.stroke();
   }
 
+  // warm glow creeps in from the edges as the meter fills
+  if (wf > 0.25) {
+    const glow = c.createRadialGradient(448, 344, 260, 448, 344, 760);
+    glow.addColorStop(0, "rgba(255,140,30,0)");
+    glow.addColorStop(1, "rgba(255,110,20," + (0.22 * wf) + ")");
+    c.fillStyle = glow; c.fillRect(0, 0, 1280, 720);
+  }
   drawSidePanel(c, st, wf);
   drawInventory(c, st);
+  // spark bursts + floating warm gains (game feel, still-frame readable)
+  for (const p of st.fx || []) {
+    c.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
+    c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
+    c.strokeStyle = p.color; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(p.x - p.r * 1.5, p.y); c.lineTo(p.x + p.r * 1.5, p.y);
+    c.moveTo(p.x, p.y - p.r * 1.5); c.lineTo(p.x, p.y + p.r * 1.5); c.stroke();
+  }
+  c.globalAlpha = 1;
+  for (const f of st.floaters || []) {
+    c.globalAlpha = Math.max(0, Math.min(1, f.life));
+    plaque(c, f.s, f.x, f.y, Math.max(110, f.s.length * 11), "#173f5f", f.color, 17);
+  }
+  c.globalAlpha = 1;
+  c.restore();
 }
 
 function drawSidePanel(c, st, wf) {
@@ -338,8 +384,9 @@ function drawSidePanel(c, st, wf) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK"];
   keys.forEach((k, i) => {
     const kx = KEYPAD.x + (i % 3) * 54, ky = 306 + Math.floor(i / 3) * 56;
-    rr(c, kx, ky, 46, 48, 10);
-    c.fillStyle = k === "OK" ? "#2e9e4f" : k === "C" ? "#c0392b" : "#eef4f6"; c.fill();
+    const flash = st.keyFlash && st.keyFlash.k === k && st.t < st.keyFlash.until;
+    rr(c, kx, ky + (flash ? 3 : 0), 46, 48 - (flash ? 3 : 0), 10);
+    c.fillStyle = flash ? "#ffd97a" : k === "OK" ? "#2e9e4f" : k === "C" ? "#c0392b" : "#eef4f6"; c.fill();
     c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 2; c.stroke();
     txt(c, k, kx + 23, ky + 25, k.length > 1 ? 17 : 24, k === "OK" || k === "C" ? "#fff" : "#173f5f", "center", 900);
   });

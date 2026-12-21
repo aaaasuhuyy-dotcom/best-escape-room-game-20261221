@@ -21,6 +21,10 @@ warms the fridge, and the final lock only opens when the warm meter is full.
 - The 4-digit keypad code is deduced, not guessed: egg, heat, jam, cheese.
 - Inventory bar, warm meter, dinner countdown, hint button, synthesized
   WebAudio sound, original canvas art, no network, keyboard + mouse.
+- Game feel: spark bursts and floating "+WARM" gains on every solved
+  clue, a bouncing NEXT CLUE tag on the current target, hover rings,
+  keypad press flash, screen shake on wrong guesses, the rendang bowl
+  squashes with joy, and a warm glow creeps in as the meter fills.
 
 ## Run it
 
