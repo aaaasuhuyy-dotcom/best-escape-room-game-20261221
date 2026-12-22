@@ -1,5 +1,7 @@
 // All of the fridge diorama art: three shelves of labelled food, the hero
 // rendang bowl, three door locks, keypad, thermometer and inventory bar.
+// Systems on screen: 9 chained clues, warm meter (door opens only warm),
+// dinner countdown, 4-digit keypad, 3 padlocks, 9-slot inventory.
 import { PUZZLES, STICKY_NOTES } from "./puzzle-chain.js";
 
 export const HOTSPOTS = {
@@ -91,13 +93,20 @@ function padlock(c, x, y, open, label, scale) {
   c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 2; c.stroke();
   c.fillStyle = "#3a2c10"; c.beginPath(); c.arc(0, 4, 8, 0, 7); c.fill();
   c.fillRect(-3.5, 4, 7, 15);
-  txt(c, open ? "OPEN" : label, 0, 52, 14, open ? "#a8f0b8" : "#ffe9a8");
+  rr(c, -44, 40, 88, 24, 7); c.fillStyle = "rgba(10,35,50,.78)"; c.fill();
+  txt(c, open ? "OPEN" : label, 0, 53, 14, open ? "#a8f0b8" : "#ffe9a8");
   c.restore();
 }
 function rendangBowl(c, x, y, t, warmFrac, won, squash) {
   const bob = Math.sin(t * 2.2) * 3;
   const sq = squash ? Math.sin(Math.min(1, squash / 0.45) * Math.PI) * 0.09 : 0;
-  c.save(); c.translate(x, y + bob); c.scale(1 + sq, 1 - sq);
+  // warm halo behind the hero so the twist (a dish heating itself free)
+  // reads at thumbnail size against the pale shelves
+  const halo = c.createRadialGradient(x, y - 18, 30, x, y - 18, 168);
+  halo.addColorStop(0, "rgba(255,150,30," + (0.34 + warmFrac * 0.3) + ")");
+  halo.addColorStop(1, "rgba(255,150,30,0)");
+  c.fillStyle = halo; c.beginPath(); c.arc(x, y - 18, 168, 0, 7); c.fill();
+  c.save(); c.translate(x, y + bob); c.scale(1.14 + sq, 1.14 - sq);
   c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(0, 46, 92, 14, 0, 0, 7); c.fill();
   // steam grows with warmth
   c.strokeStyle = "rgba(255,130,30,.6)"; c.lineWidth = 6; c.lineCap = "round";
@@ -140,7 +149,7 @@ function rendangBowl(c, x, y, t, warmFrac, won, squash) {
   else c.arc(0, -8, 10, 1.15 * Math.PI, 1.85 * Math.PI);
   c.stroke();
   c.restore();
-  plaque(c, won ? "FREE! NO DINNER TONIGHT" : "YOU: LEFTOVER RENDANG", x, y + 66, 250, won ? "#2e9e4f" : "#173f5f", "#fff", 16);
+  plaque(c, won ? "FREE! NO DINNER TONIGHT" : "YOU: LEFTOVER RENDANG", x, y + 72, 272, won ? "#2e9e4f" : "#173f5f", "#fff", 17);
 }
 
 export function drawScene(c, st) {
@@ -160,7 +169,7 @@ export function drawScene(c, st) {
   rr(c, 24, 12, 826, 52, 14); c.fillStyle = "#0f2f42"; c.fill();
   c.strokeStyle = "#f6c945"; c.lineWidth = 3; c.stroke();
   txt(c, "RENDANG RUN", 44, 39, 34, "#ffb02e", "left", 900);
-  txt(c, "escape the fridge before dinner — door opens WARM", 336, 40, 17.5, "#eaf6fb", "left", 700);
+  txt(c, "escape the fridge — door opens WARM", 336, 40, 20, "#eaf6fb", "left", 800);
 
   // fridge body
   rr(c, 30, 74, 820, 556, 26); c.fillStyle = "#eef4f6"; c.fill();
@@ -168,8 +177,8 @@ export function drawScene(c, st) {
   rr(c, 48, 92, 784, 520, 18);
   const cold = c.createLinearGradient(0, 92, 0, 612);
   const wf = Math.min(1, st.warm / 12);
-  cold.addColorStop(0, wf > 0.6 ? "#fff3d9" : "#dff2fb");
-  cold.addColorStop(1, wf > 0.6 ? "#ffe3ba" : "#bfe4f4");
+  cold.addColorStop(0, wf > 0.6 ? "#ffe9c4" : "#cdeffb");
+  cold.addColorStop(1, wf > 0.6 ? "#ffc98a" : "#93d2ee");
   c.fillStyle = cold; c.fill();
   // frost sparkles fade as it warms
   c.fillStyle = "rgba(255,255,255," + (0.9 - wf * 0.75) + ")";
@@ -179,10 +188,12 @@ export function drawScene(c, st) {
   }
   // shelves
   for (const sy of [252, 414]) {
-    rr(c, 56, sy, 768, 14, 6); c.fillStyle = "#ffffff"; c.fill();
-    c.strokeStyle = "#a9c6d2"; c.lineWidth = 2; c.stroke();
+    rr(c, 56, sy, 768, 16, 6); c.fillStyle = "#eaf6fb"; c.fill();
+    c.strokeStyle = "#5d8aa0"; c.lineWidth = 3; c.stroke();
   }
-  plaque(c, "SHELF 1 · SAUCES & SECRETS", 440, 112, 300, "#2e86c9", "#fff", 15);
+  // counts ribbon straddling the fridge top edge: completeness at a glance
+  plaque(c, "9 CLUES · 3 LOCKS · 1 WARM DOOR", 440, 76, 392, "#c22e20", "#fff", 18);
+  plaque(c, "SHELF 1 · SAUCES & SECRETS", 440, 114, 300, "#2e86c9", "#fff", 15);
   plaque(c, "SHELF 2 · LEFTOVERS ROW", 218, 274, 290, "#2e86c9", "#fff", 15);
   plaque(c, "SHELF 3 · THE COLD VAULT", 218, 436, 290, "#2e86c9", "#fff", 15);
 
@@ -316,7 +327,7 @@ export function drawScene(c, st) {
     const bounce = Math.abs(Math.sin(t * 3.2)) * 7;
     const tagY = Math.max(104, h.y - h.r - 46 - bounce);
     const tagX = Math.max(140, Math.min(742, h.x + 112));
-    plaque(c, "▼ NEXT CLUE", tagX, tagY, 128, "#e33f2e", "#fff", 15);
+    plaque(c, "▼ NEXT CLUE", tagX, tagY, 142, "#e33f2e", "#fff", 16);
   }
   if (st.hover && st.hover !== stepId && !st.won) {
     const h = HOTSPOTS[st.hover];
@@ -401,9 +412,9 @@ function drawSidePanel(c, st, wf) {
   c.fillStyle = dg; c.fill(); c.strokeStyle = "#0f2f42"; c.lineWidth = 4; c.stroke();
   txt(c, "FRIDGE", DOOR.x + 75, 104, 20, "#fff", "center", 900);
   txt(c, "DOOR", DOOR.x + 75, 128, 20, "#fff", "center", 900);
-  padlock(c, DOOR.x + 75, 196, st.step >= 4, "ICE LOCK", 1.05);
-  padlock(c, DOOR.x + 75, 330, st.step >= 8, "JAM LOCK", 1.05);
-  padlock(c, DOOR.x + 75, 464, st.codeOpen, "WARM LOCK", 1.15);
+  padlock(c, DOOR.x + 75, 198, st.step >= 4, "ICE LOCK", 1.22);
+  padlock(c, DOOR.x + 75, 332, st.step >= 8, "JAM LOCK", 1.22);
+  padlock(c, DOOR.x + 75, 466, st.codeOpen, "WARM LOCK", 1.34);
   if (st.won) {
     txt(c, "YOU'RE", DOOR.x + 75, 556, 24, "#7a3a00", "center", 900);
     txt(c, "OUT!", DOOR.x + 75, 584, 30, "#7a3a00", "center", 900);
