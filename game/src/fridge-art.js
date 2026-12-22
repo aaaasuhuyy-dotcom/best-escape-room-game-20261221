@@ -93,8 +93,8 @@ function padlock(c, x, y, open, label, scale) {
   c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 2; c.stroke();
   c.fillStyle = "#3a2c10"; c.beginPath(); c.arc(0, 4, 8, 0, 7); c.fill();
   c.fillRect(-3.5, 4, 7, 15);
-  rr(c, -44, 40, 88, 24, 7); c.fillStyle = "rgba(10,35,50,.78)"; c.fill();
-  txt(c, open ? "OPEN" : label, 0, 53, 14, open ? "#a8f0b8" : "#ffe9a8");
+  rr(c, -50, 40, 100, 24, 7); c.fillStyle = "rgba(10,35,50,.78)"; c.fill();
+  txt(c, open ? "OPEN" : label, 0, 53, label.length > 8 ? 12.5 : 14, open ? "#a8f0b8" : "#ffe9a8");
   c.restore();
 }
 function rendangBowl(c, x, y, t, warmFrac, won, squash) {
@@ -103,10 +103,10 @@ function rendangBowl(c, x, y, t, warmFrac, won, squash) {
   // warm halo behind the hero so the twist (a dish heating itself free)
   // reads at thumbnail size against the pale shelves
   const halo = c.createRadialGradient(x, y - 18, 30, x, y - 18, 168);
-  halo.addColorStop(0, "rgba(255,150,30," + (0.34 + warmFrac * 0.3) + ")");
+  halo.addColorStop(0, "rgba(255,150,30," + (0.42 + warmFrac * 0.32) + ")");
   halo.addColorStop(1, "rgba(255,150,30,0)");
   c.fillStyle = halo; c.beginPath(); c.arc(x, y - 18, 168, 0, 7); c.fill();
-  c.save(); c.translate(x, y + bob); c.scale(1.14 + sq, 1.14 - sq);
+  c.save(); c.translate(x, y + bob); c.scale(1.22 + sq, 1.22 - sq);
   c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(0, 46, 92, 14, 0, 0, 7); c.fill();
   // steam grows with warmth
   c.strokeStyle = "rgba(255,130,30,.6)"; c.lineWidth = 6; c.lineCap = "round";
@@ -192,7 +192,7 @@ export function drawScene(c, st) {
     c.strokeStyle = "#5d8aa0"; c.lineWidth = 3; c.stroke();
   }
   // counts ribbon straddling the fridge top edge: completeness at a glance
-  plaque(c, "9 CLUES · 3 LOCKS · 1 WARM DOOR", 440, 76, 392, "#c22e20", "#fff", 18);
+  plaque(c, "9 CLUES · 3 LOCKS · 1 WARM DOOR", 440, 76, 410, "#c22e20", "#fff", 19);
   plaque(c, "SHELF 1 · SAUCES & SECRETS", 440, 114, 300, "#2e86c9", "#fff", 15);
   plaque(c, "SHELF 2 · LEFTOVERS ROW", 218, 274, 290, "#2e86c9", "#fff", 15);
   plaque(c, "SHELF 3 · THE COLD VAULT", 218, 436, 290, "#2e86c9", "#fff", 15);
@@ -313,7 +313,7 @@ export function drawScene(c, st) {
     c.beginPath(); c.arc(hx, hy, hr, 0, 7); c.fill();
   }
   c.restore();
-  plaque(c, has("cheese") ? "holes counted: 4" : "CHEESE — count me", 688, 458, has("cheese") ? 176 : 164, "#b8860b", "#fff", 14);
+  plaque(c, has("cheese") ? "holes counted: 4" : "CHEESE — count me", 656, 458, has("cheese") ? 176 : 164, "#b8860b", "#fff", 14);
   sticky(c, 806, 462, "dinner is watching", -0.08, "#c8f2c8");
 
   // pulse ring + bouncing NEXT CLUE tag on the current target, so the
